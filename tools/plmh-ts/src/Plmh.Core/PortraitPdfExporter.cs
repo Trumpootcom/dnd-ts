@@ -4,7 +4,7 @@ using SkiaSharp;
 
 namespace Plmh.Core;
 
-public static class PortraitPdfExporter
+public static partial class PortraitPdfExporter
 {
     public const int DefaultImageDpi = 100;
     private const byte MinimumCropAlpha = 4;
@@ -100,13 +100,7 @@ public static class PortraitPdfExporter
                         lineup.Add((portrait.Path, portrait.Name, portrait.LineupTokenId ?? portrait.TokenId,
                             lineupHeightFeet * portraitBitmap.Width / portraitBitmap.Height, lineupHeightFeet, 1));
                     }
-                    var referenceHeight = GetReferenceHeight(template, portrait.Size);
-                    if (referenceHeight is null && portrait.HeightInches.HasValue)
-                        throw new InvalidDataException($"Template has no reference height configured for size '{portrait.Size}'.");
-                    var portraitScale = referenceHeight is { } referenceInches
-                        ? template.Scale.MinHeight + (1 - template.Scale.MinHeight)
-                            * (heightInches / referenceInches)
-                        : 1d;
+                    var portraitScale = GetCardPortraitScale(template, portrait, heightInches);
                     var portraitRegion = template.Regions.Portrait;
                     var imageBounds = GetFittedImageBounds(portraitBitmap, cardX, cardY, portraitRegion, scale, portraitScale);
                     graphics.DrawImage(cardBackground, cardX, cardY, cardWidth, cardHeight);
@@ -467,6 +461,16 @@ public static class PortraitPdfExporter
             if (string.Equals(pair.Key, size, StringComparison.OrdinalIgnoreCase))
                 return pair.Value;
         return null;
+    }
+
+    private static double GetCardPortraitScale(PortraitTemplate template, PortraitFileName portrait, double heightInches)
+    {
+        var referenceHeight = GetReferenceHeight(template, portrait.Size);
+        if (referenceHeight is null && portrait.HeightInches.HasValue)
+            throw new InvalidDataException($"Template has no reference height configured for size '{portrait.Size}'.");
+        return referenceHeight is { } referenceInches
+            ? template.Scale.MinHeight + (1 - template.Scale.MinHeight) * (heightInches / referenceInches)
+            : 1d;
     }
 
     private static XRect GetFittedImageBounds(SKBitmap image, double cardX, double cardY,

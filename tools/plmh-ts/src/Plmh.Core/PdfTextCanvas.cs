@@ -78,6 +78,19 @@ internal sealed class PdfTextCanvas(PdfPage page, string fontFamily)
     {
         if (text.Length == 0 || size <= 0 || maxWidth <= 0) return;
 
+        var runs = GetSmallCapsRuns(text, size);
+        var measuredWidth = runs.Sum(run => MeasureForFont(graphics, run.Text, run.Size, bold));
+        var widthScale = Math.Min(1, maxWidth / measuredWidth);
+        var drawX = x + (maxWidth - measuredWidth * widthScale) / 2;
+        foreach (var run in runs)
+        {
+            Draw(graphics, run.Text, run.Size, bold, color, drawX, baseline, widthScale: widthScale);
+            drawX += MeasureForFont(graphics, run.Text, run.Size, bold) * widthScale;
+        }
+    }
+
+    internal static List<(string Text, double Size)> GetSmallCapsRuns(string text, double size)
+    {
         var runs = new List<(string Text, double Size)>();
         var current = new StringBuilder();
         var currentSize = size;
@@ -97,15 +110,7 @@ internal sealed class PdfTextCanvas(PdfPage page, string fontFamily)
             if (isLetter) firstLetterInWord = false;
         }
         Flush();
-
-        var measuredWidth = runs.Sum(run => MeasureForFont(graphics, run.Text, run.Size, bold));
-        var widthScale = Math.Min(1, maxWidth / measuredWidth);
-        var drawX = x + (maxWidth - measuredWidth * widthScale) / 2;
-        foreach (var run in runs)
-        {
-            Draw(graphics, run.Text, run.Size, bold, color, drawX, baseline, widthScale: widthScale);
-            drawX += MeasureForFont(graphics, run.Text, run.Size, bold) * widthScale;
-        }
+        return runs;
 
         void Append(char character, double glyphSize)
         {

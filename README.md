@@ -65,6 +65,7 @@ dnd-ts/
 │   └── maps/        DMSH sample maps; copy to in_maps/ to process
 └── tools/
     ├── adventure-ts/ Adventure batch workflow and suite version
+    ├── dam-ts/      Desktop Adventure Manager Tool Suite
     ├── dmsh-ts/     Desktop Map Slicer Headless Tool Suite
     └── plmh-ts/     Portrait Layout Manager Headless Tool Suite
 ```
@@ -106,6 +107,28 @@ Run these examples from the repository root.
   sh bin/process_adventure.sh --help
   sh bin/process_adventure.sh --version
   sh bin/process_adventure.sh --templates
+  ```
+
+- **DAM** ([Help and full README](tools/dam-ts/README.md))
+  - **Tool folder** `tools/dam-ts/`
+  - **Name** Desktop Adventure Manager Tool Suite
+  - **Windows command** Double-click `bin\run_dam.bat` or run it from a terminal.
+  - **macOS command** `dotnet run --project tools/dam-ts/src/Dam.Desktop`
+  - **Description** Browse library maps and creatures, edit creature metadata, and assign maps to
+    encounters in existing adventures. A one-off image can be referenced
+    directly. Use the batch tools for image processing and templates.
+    DAM requires the .NET 10 SDK on both platforms. DAM has no `--templates` switch.
+
+  ```bat
+  bin\run_dam.bat
+  bin\run_dam.bat --help
+  bin\run_dam.bat --version
+  ```
+
+  ```sh
+  dotnet run --project tools/dam-ts/src/Dam.Desktop
+  dotnet run --project tools/dam-ts/src/Dam.Desktop -- --help
+  dotnet run --project tools/dam-ts/src/Dam.Desktop -- --version
   ```
 
 - **DMSH** ([Help and full README](tools/dmsh-ts/README.md))
