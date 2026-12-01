@@ -32,7 +32,7 @@ public sealed class DamApp : Application
 {
     public override void Initialize()
     {
-        RequestedThemeVariant = ThemeVariant.Dark;
+        RequestedThemeVariant = ThemeVariant.Default;
         Styles.Add(new FluentTheme());
     }
 

@@ -8,7 +8,6 @@ public static partial class PortraitPdfExporter
 {
     public const int DefaultImageDpi = 100;
     private const byte MinimumCropAlpha = 4;
-    private const double CreatureDownShiftFeet = 0.125;
     private const double CreatureNameRatio = 0.9;
 
     public static void Export(PortraitTemplate template, string templatePath,
@@ -66,7 +65,7 @@ public static partial class PortraitPdfExporter
         using var cardBackground = EmbedImage(background, cardWidth, cardHeight, imageDpi, opaqueBackground);
         using var cardFrame = EmbedImage(frame, cardWidth, cardHeight, imageDpi);
         var perPage = template.Page.Columns * template.Page.Rows;
-        var lineup = new List<(string Path, string Name, string TokenId, double WidthFeet, double HeightFeet, int BadgeScale)>(
+        var lineup = new List<(string Path, string Name, string TokenId, double WidthFeet, double HeightFeet, double YOffsetFeet, int BadgeScale)>(
             portraits.Count);
         var lineupPage = document.AddPage();
 
@@ -98,11 +97,14 @@ public static partial class PortraitPdfExporter
                     {
                         var lineupHeightFeet = heightInches / 12;
                         lineup.Add((portrait.Path, portrait.Name, portrait.LineupTokenId ?? portrait.TokenId,
-                            lineupHeightFeet * portraitBitmap.Width / portraitBitmap.Height, lineupHeightFeet, 1));
+                            lineupHeightFeet * portraitBitmap.Width / portraitBitmap.Height,
+                            lineupHeightFeet, portrait.YOffsetFeet, 1));
                     }
                     var portraitScale = GetCardPortraitScale(template, portrait, heightInches);
                     var portraitRegion = template.Regions.Portrait;
-                    var imageBounds = GetFittedImageBounds(portraitBitmap, cardX, cardY, portraitRegion, scale, portraitScale);
+                    var referenceFeet = GetReferenceHeight(template, portrait.Size) / 12 ?? heightInches / 12;
+                    var imageBounds = GetFittedImageBounds(portraitBitmap, cardX, cardY, portraitRegion, scale,
+                        portraitScale, portrait.YOffsetFeet / referenceFeet);
                     graphics.DrawImage(cardBackground, cardX, cardY, cardWidth, cardHeight);
                     var portraitClip = new XRect(cardX + portraitRegion.L * scale, cardY + portraitRegion.T * scale,
                         portraitRegion.W * scale, portraitRegion.H * scale);
@@ -151,7 +153,7 @@ public static partial class PortraitPdfExporter
     }
 
     private static void DrawLineup(PdfPage page, SKBitmap background, SKBitmap? badge,
-        IReadOnlyList<(string Path, string Name, string TokenId, double WidthFeet, double HeightFeet, int BadgeScale)> lineup,
+        IReadOnlyList<(string Path, string Name, string TokenId, double WidthFeet, double HeightFeet, double YOffsetFeet, int BadgeScale)> lineup,
         double pageWidth, double pageHeight, double pageMargin,
         LineupFrameTemplate? frame, string templateDirectory, string lineupTitle, string font,
         XColor titleColor, int imageDpi, bool opaqueBackground)
@@ -181,11 +183,15 @@ public static partial class PortraitPdfExporter
         var tallestBadgeFeet = baseBadgeSizeFeet * lineup.Max(creature => creature.BadgeScale);
         var axisWidthFeet = lineup.Sum(creature => creature.WidthFeet)
             + gapFeet * (lineup.Count - 1);
-        var tallestFeet = lineup.Max(creature => creature.HeightFeet);
+        var tallestFeet = Math.Max(0, lineup.Max(creature => creature.HeightFeet + creature.YOffsetFeet));
+        var belowBaselineFeet = Math.Max(0, -lineup.Min(creature => creature.YOffsetFeet));
+        if (!double.IsFinite(tallestFeet + belowBaselineFeet))
+            throw new InvalidDataException("The portrait offsets exceed the supported lineup height.");
         var minimumLeftMarginFeet = tallestFeet > 10 ? 2d : 1.5;
-        var labelIntervalFeet = tallestFeet < 10 ? 1 : 5;
+        var gridIntervalFeet = Math.Max(1, Math.Ceiling(tallestFeet / 500));
+        var labelIntervalFeet = tallestFeet < 10 ? 1 : 5 * gridIntervalFeet;
         var widestLabelWidth = 0d;
-        for (long foot = labelIntervalFeet; foot <= tallestFeet; foot += labelIntervalFeet)
+        for (var foot = labelIntervalFeet; foot <= tallestFeet; foot += labelIntervalFeet)
         {
             var label = FormattableString.Invariant($"{foot} ft");
             widestLabelWidth = Math.Max(widestLabelWidth,
@@ -201,7 +207,7 @@ public static partial class PortraitPdfExporter
         var widthLimitedScale = Math.Min(
             printableWidth / (widthWithoutLeftMarginFeet + minimumLeftMarginFeet),
             (printableWidth - widestLabelWidth) / (widthWithoutLeftMarginFeet + labelPaddingFeet));
-        var nameTopFeet = CreatureDownShiftFeet + nameTopPaddingFeet;
+        var nameTopFeet = belowBaselineFeet + nameTopPaddingFeet;
         var preliminaryScale = Math.Min(widthLimitedScale,
             printableHeight / (topMarginFeet + tallestFeet + nameTopFeet + tallestBadgeFeet));
         var nameFontFeet = Math.Min(0.8, 20 / preliminaryScale);
@@ -277,12 +283,11 @@ public static partial class PortraitPdfExporter
 
         var x = left + leftMargin;
         var right = x + axisWidthFeet * pointsPerFoot;
-        DrawLineupScale(graphics, x, right, baseline, tallestFeet, pointsPerFoot);
-        var creatureBaseline = baseline + pointsPerFoot * CreatureDownShiftFeet;
+        DrawLineupScale(graphics, x, right, baseline, tallestFeet, pointsPerFoot, gridIntervalFeet);
         var nameTop = baseline + nameTopFeet * pointsPerFoot;
         var badgeCenterY = baseline + (badgeAreaTopFeet + tallestBadgeFeet / 2) * pointsPerFoot;
         var heightLabelRight = x - pointsPerFoot * axisLabelGapFeet;
-        for (long foot = labelIntervalFeet; foot <= tallestFeet; foot += labelIntervalFeet)
+        for (var foot = labelIntervalFeet; foot <= tallestFeet; foot += labelIntervalFeet)
         {
             var label = FormattableString.Invariant($"{foot} ft");
             var labelWidth = labels.MeasureForFont(graphics, label, labelSize, bold: false);
@@ -298,7 +303,8 @@ public static partial class PortraitPdfExporter
             var creatureWidth = creature.WidthFeet * pointsPerFoot;
             var creatureHeight = creature.HeightFeet * pointsPerFoot;
             using var image = EmbedImage(bitmap, creatureWidth, creatureHeight, imageDpi);
-            graphics.DrawImage(image, x, creatureBaseline - creatureHeight, creatureWidth, creatureHeight);
+            var creatureBottom = baseline - creature.YOffsetFeet * pointsPerFoot;
+            graphics.DrawImage(image, x, creatureBottom - creatureHeight, creatureWidth, creatureHeight);
             var centerX = x + creatureWidth / 2;
             DrawLineupName(graphics, labels, wrappedNames[index], centerX, nameTop,
                 creatureWidth * CreatureNameRatio, nameFontFeet * pointsPerFoot, nameLineFeet * pointsPerFoot);
@@ -437,7 +443,7 @@ public static partial class PortraitPdfExporter
     }
 
     private static void DrawLineupScale(XGraphics graphics, double left, double right,
-        double baseline, double tallestFeet, double pointsPerFoot)
+        double baseline, double tallestFeet, double pointsPerFoot, double gridIntervalFeet)
     {
         const double lineWidth = 1;
         var color = XColor.FromArgb(153, 0, 0, 0);
@@ -447,7 +453,7 @@ public static partial class PortraitPdfExporter
 
         graphics.DrawLine(normal, left, baseline - tallestFeet * pointsPerFoot, left, baseline);
         graphics.DrawLine(normal, left, baseline, right, baseline);
-        for (long foot = 1; foot <= tallestFeet; foot++)
+        for (var foot = gridIntervalFeet; foot <= tallestFeet; foot += gridIntervalFeet)
         {
             var pen = foot % 10 == 0 ? tenFeet : foot % 5 == 0 ? fiveFeet : normal;
             var y = baseline - foot * pointsPerFoot;
@@ -474,7 +480,7 @@ public static partial class PortraitPdfExporter
     }
 
     private static XRect GetFittedImageBounds(SKBitmap image, double cardX, double cardY,
-        TemplateRegion region, double scale, double portraitScale)
+        TemplateRegion region, double scale, double portraitScale, double offsetInRegionHeights)
     {
         var x = cardX + region.L * scale;
         var y = cardY + region.T * scale;
@@ -484,7 +490,7 @@ public static partial class PortraitPdfExporter
         var drawWidth = image.Width * imageScale;
         var drawHeight = image.Height * imageScale;
         var drawX = x + (width - drawWidth) / 2;
-        var drawY = y + height - drawHeight;
+        var drawY = y + height - drawHeight - offsetInRegionHeights * height;
         return new XRect(drawX, drawY, drawWidth, drawHeight);
     }
 

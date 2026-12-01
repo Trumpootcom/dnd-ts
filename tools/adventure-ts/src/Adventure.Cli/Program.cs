@@ -41,6 +41,8 @@ try
                 <adventure title> - <encounter ID> - <encounter name>.
                 Portrait height comes from the encounter entry, the creature file, or the
                 portrait template's default by creature size, in that order.
+                Portrait y_offset is a signed number in feet for cards and overviews.
+                The encounter value overrides the creature file. The default is zero.
                 """);
             return 0;
         case ["--version"]:

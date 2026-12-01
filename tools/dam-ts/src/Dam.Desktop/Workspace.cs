@@ -48,6 +48,15 @@ internal sealed class CreatureDocument(string path)
     private readonly byte[] snapshot = File.ReadAllBytes(path);
     public JsonObject Metadata => LibraryEntry.ReadMetadata(snapshot);
 
+    public static double ReadYOffset(JsonObject metadata)
+    {
+        if (metadata["y_offset"] is null)
+            return 0;
+        if (metadata["y_offset"] is JsonValue value && value.TryGetValue<double>(out var feet) && double.IsFinite(feet))
+            return feet;
+        throw new InvalidDataException("Creature y_offset must be a finite number in feet.");
+    }
+
     public static string? Validate(string name, string size, string type, string height)
     {
         if (name.Length == 0 || size.Length == 0 || type.Length == 0)
@@ -71,17 +80,17 @@ internal sealed class CreatureDocument(string path)
         return totalInches > 0;
     }
 
-    public LibraryEntry Save(string name, string size, string type, string height)
+    public LibraryEntry Save(string name, string size, string type, string height, double yOffset)
     {
         if (Validate(name, size, type, height) is { } error)
             throw new InvalidDataException(error);
-        var json = CreateDraft(name, size, type, height);
+        var json = CreateDraft(name, size, type, height, yOffset);
         var entry = LibraryEntry.Read(path, json, map: false);
         WorkspaceJson.Save(path, snapshot, json);
         return entry;
     }
 
-    public JsonObject CreateDraft(string name, string size, string type, string height)
+    public JsonObject CreateDraft(string name, string size, string type, string height, double yOffset)
     {
         var json = Metadata;
         json["name"] = name;
@@ -91,6 +100,8 @@ internal sealed class CreatureDocument(string path)
             json.Remove("height");
         else
             json["height"] = height;
+        if (yOffset != 0 || json.ContainsKey("y_offset"))
+            json["y_offset"] = yOffset;
         return json;
     }
 }

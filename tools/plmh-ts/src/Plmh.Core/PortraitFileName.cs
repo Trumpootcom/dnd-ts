@@ -15,6 +15,10 @@ public sealed record PortraitFileName(
 {
     public bool IncludeInLineup { get; init; } = true;
     public string? LineupTokenId { get; init; }
+    public double YOffsetFeet { get; private init; }
+
+    public static string AbbreviateSize(string size) =>
+        size.Length == 0 ? "" : $"[{char.ToUpperInvariant(size[0])}]";
 
     /// <summary>Parses a portrait path using underscore-delimited metadata fields.</summary>
     public static PortraitFileName Parse(string path)
@@ -46,6 +50,7 @@ public sealed record PortraitFileName(
             type = metadata[(separator + 1)..].Trim();
         }
 
+        var yOffsetFeet = ParseYOffset(ref size, fileName);
         var heightInches = ParseHeight(ref size, fileName);
 
         if (encounterId.Length == 0 || tokenId.Length == 0 || name.Length == 0)
@@ -57,14 +62,36 @@ public sealed record PortraitFileName(
             PortraitTextFormatter.FormatName(name),
             TitleCase(size),
             TitleCase(type),
-            heightInches);
+            heightInches) { YOffsetFeet = yOffsetFeet };
     }
 
     public static PortraitFileName FromMetadata(string path, string encounterId, string tokenId,
         string name, string size, string type, string? height) =>
-        new(path, encounterId, PortraitTextFormatter.FormatTokenId(tokenId),
+        FromMetadata(path, encounterId, tokenId, name, size, type, height, 0);
+
+    public static PortraitFileName FromMetadata(string path, string encounterId, string tokenId,
+        string name, string size, string type, string? height, double yOffsetFeet)
+    {
+        if (!double.IsFinite(yOffsetFeet))
+            throw new ArgumentOutOfRangeException(nameof(yOffsetFeet), "Portrait y_offset must be finite.");
+        return new(path, encounterId, PortraitTextFormatter.FormatTokenId(tokenId),
             PortraitTextFormatter.FormatName(name), TitleCase(size), TitleCase(type),
-            height is null ? null : ParseHeightValue(height, System.IO.Path.GetFileName(path)));
+            height is null ? null : ParseHeightValue(height, System.IO.Path.GetFileName(path)))
+            { YOffsetFeet = yOffsetFeet };
+    }
+
+    private static double ParseYOffset(ref string size, string fileName)
+    {
+        var separator = size.IndexOf("@y=", StringComparison.OrdinalIgnoreCase);
+        if (separator < 0)
+            return 0;
+        if (separator == 0 ||
+            !double.TryParse(size.AsSpan(separator + 3), NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
+                CultureInfo.InvariantCulture, out var feet) || !double.IsFinite(feet))
+            throw InvalidFormat(fileName, "expected a vertical offset in feet, such as medium@y=-0.5");
+        size = size[..separator];
+        return feet;
+    }
 
     private static double? ParseHeight(ref string size, string fileName)
     {

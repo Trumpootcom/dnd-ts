@@ -56,6 +56,11 @@ image paths that need to be filled in before building.
   feet-inches, such as `"5"` or `"5-2"`. The encounter height overrides the
   creature height. When both are omitted, the portrait template supplies a
   default height by creature size for lineups and cards.
+  Either entry can also supply a numeric `y_offset` in feet for cards and
+  overviews. Positive values lift the portrait and negative values lower it.
+  An offset of zero places the portrait on the overview grid's baseline.
+  The encounter value overrides the creature value, including an explicit
+  zero. If both omit it, the offset is 0 feet.
 - Add a positive integer `qty` to reuse the portrait and its metadata for
   several tokens. With `"tokenId": "B", "qty": 2`, the tokens are `B1` and
   `B2`. Numbering starts at 1 even when `qty` is 1. Omitting `qty` uses the

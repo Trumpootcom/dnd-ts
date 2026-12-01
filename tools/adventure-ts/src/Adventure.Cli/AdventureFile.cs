@@ -159,7 +159,7 @@ internal sealed record AdventureFile(string Title, string? Date, List<AdventureM
         if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(size) || string.IsNullOrWhiteSpace(type))
             throw new ArgumentException("Portrait name, size and type must be nonempty.");
         return PortraitFileName.FromMetadata(image, id, token, name.Trim(), size.Trim(), type.Trim(),
-            portrait.Height ?? creature?.Height);
+            portrait.Height ?? creature?.Height, portrait.YOffset ?? creature?.YOffset ?? 0);
     }
 
     private static T Read<T>(string path) where T : class
@@ -207,8 +207,10 @@ internal sealed record AdventureFile(string Title, string? Date, List<AdventureM
     private sealed record EncounterMap(string? File, string? Name, double? WidthFeet, string? Location);
     private sealed record LibraryMap(string? File, double? WidthFeet);
     private sealed record Portrait(string? File, string? Creature, string? TokenId, string? Name,
-        string? Size, string? Type, string? Height, int? Qty);
-    private sealed record Creature(string? Name, string? Size, string? Type, string? Portrait, string? Height);
+        string? Size, string? Type, string? Height, int? Qty,
+        [property: System.Text.Json.Serialization.JsonPropertyName("y_offset")] double? YOffset);
+    private sealed record Creature(string? Name, string? Size, string? Type, string? Portrait, string? Height,
+        [property: System.Text.Json.Serialization.JsonPropertyName("y_offset")] double? YOffset);
 }
 
 internal sealed record AdventureMap(string EncounterId, string Image, string Name, string PdfName, double? WidthFeet);

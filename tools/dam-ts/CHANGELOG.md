@@ -1,5 +1,42 @@
 # dam-ts changelog - Desktop Adventure Manager Tool Suite
 
+## 0.3.7
+
+- Browse creature types in a tree with Humanoid subtypes and variants.
+- Include Dragonborn in each Dragonborn variant label, such as Gold Dragonborn.
+
+## 0.3.6
+
+- Show only the first and last names of a creature type path in the editor and card preview.
+
+## 0.3.5
+
+- Show creature sizes as bracketed initials in the editor and card preview.
+
+## 0.3.4
+
+- Double the thumbnail dimensions in the Maps and Creatures library lists.
+
+## 0.3.3
+
+- Follow the system light or dark appearance and use the system accent color when available.
+
+## 0.3.2
+
+- Place creature editor labels to the left of their inputs in equal-width columns.
+
+## 0.3.1
+
+- Display the creature's Y offset to one decimal place.
+
+## 0.3.0
+
+- Drag the creature portrait vertically on its card and save its offset in feet for use in adventure cards and overviews.
+
+## 0.2.1
+
+- Adjust creature height with the mouse wheel over the creature card preview.
+
 ## 0.2.0
 
 - Double-click `bin/run_dam.bat` on Windows to open Desktop Adventure Manager in the repository workspace.

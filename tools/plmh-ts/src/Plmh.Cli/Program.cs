@@ -31,6 +31,7 @@ if (args is ["--help"] or ["-h"] or ["help"])
 
         Batch groups portraits by encounter and writes one PDF per encounter to <workspace>/out.
         When height is omitted, the creature size sets the default height for lineups and portrait cards.
+        Append @y=<feet> to the filename's size field (e.g. medium(5-2)@y=-0.5). Positive lifts, negative lowers, and omitted means zero.
         Source portraits are retained.
         """);
     return;

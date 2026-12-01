@@ -19,11 +19,6 @@ internal sealed class WorkspaceWindow : Window
 {
     private static readonly string CardTemplatePath = Path.Combine(AppContext.BaseDirectory, "Templates", "Plmh", "T000.jsonc");
     private static readonly string[] CreatureSizes = ["Tiny", "Small", "Medium", "Large", "Huge", "Gargantuan"];
-    private static readonly string[] CreatureTypes =
-    [
-        "Aberration", "Beast", "Celestial", "Construct", "Dragon", "Elemental", "Fey",
-        "Fiend", "Giant", "Humanoid", "Monstrosity", "Ooze", "Plant", "Undead"
-    ];
 
     private readonly TextBlock workspace = Label("Choose a dnd-ts workspace", 13);
     private readonly TextBlock status = Label("", 13);
@@ -31,6 +26,8 @@ internal sealed class WorkspaceWindow : Window
     private readonly TextBox search = new() { PlaceholderText = "Search library" };
     private readonly ListBox assets = new();
     private readonly Image preview = new() { Stretch = Stretch.Uniform };
+    private Action? detachCreatureCardInput;
+    private double feetPerCardHeight;
     private readonly TextBlock assetName = Label("", 24);
     private readonly TextBlock assetDetails = Label("", 14);
     private readonly ContentControl creatureFields = new();
@@ -56,7 +53,7 @@ internal sealed class WorkspaceWindow : Window
                 Spacing = 12,
                 Children =
                 {
-                    new Image { Width = 58, Height = 42, Source = ReadBitmap(entry.ImagePath, thumbnail: true) },
+                    new Image { Width = 116, Height = 84, Source = ReadBitmap(entry.ImagePath, decodeWidth: 232) },
                     new TextBlock { Text = entry.Name, VerticalAlignment = VerticalAlignment.Center }
                 }
             });
@@ -163,6 +160,9 @@ internal sealed class WorkspaceWindow : Window
     {
         var entry = assets.SelectedItem as LibraryEntry;
         var isCreature = category.SelectedIndex == 1 && entry is not null;
+        feetPerCardHeight = 0;
+        detachCreatureCardInput?.Invoke();
+        detachCreatureCardInput = null;
         creatureFields.Content = null;
         creatureFields.IsVisible = isCreature;
         assetName.IsVisible = !isCreature;
@@ -171,6 +171,8 @@ internal sealed class WorkspaceWindow : Window
         preview.Source = null;
         previous?.Dispose();
         preview.IsVisible = entry is not null;
+        preview.HorizontalAlignment = isCreature ? HorizontalAlignment.Center : HorizontalAlignment.Stretch;
+        preview.VerticalAlignment = isCreature ? VerticalAlignment.Center : VerticalAlignment.Stretch;
         preview.MaxHeight = category.SelectedIndex == 1 ? double.PositiveInfinity : 330;
         assetName.Text = entry?.Name ?? "No matching assets";
         assetDetails.Text = entry?.Details ?? "";
@@ -183,7 +185,8 @@ internal sealed class WorkspaceWindow : Window
                 var creature = new CreatureDocument(entry.MetadataPath);
                 var metadata = creature.Metadata;
                 creatureFields.Content = CreateCreatureFields(entry, creature, metadata);
-                preview.Source = ReadCreatureCard(entry, metadata);
+                preview.Source = ReadCreatureCard(entry, metadata, out var cardScale);
+                feetPerCardHeight = cardScale;
             }
             else
             {
@@ -199,12 +202,15 @@ internal sealed class WorkspaceWindow : Window
         }
     }
 
-    private static Bitmap ReadCreatureCard(LibraryEntry entry, JsonObject json)
+    private static Bitmap ReadCreatureCard(LibraryEntry entry, JsonObject json, out double feetPerCardHeight)
     {
         var portrait = PortraitFileName.FromMetadata(entry.ImagePath, "", "", (string?)json["name"] ?? entry.Name,
-            (string?)json["size"] ?? "", (string?)json["type"] ?? "", (string?)json["height"]);
+            (string?)json["size"] ?? "", CreatureTypePicker.DisplayName((string?)json["type"] ?? ""),
+            (string?)json["height"],
+            CreatureDocument.ReadYOffset(json));
         using var image = new MemoryStream();
-        PortraitPdfExporter.RenderLibraryCardPreview(ReadCardTemplate(), CardTemplatePath, portrait, image);
+        PortraitPdfExporter.RenderLibraryCardPreview(ReadCardTemplate(), CardTemplatePath, portrait, image,
+            out feetPerCardHeight);
         image.Position = 0;
         return new Bitmap(image);
     }
@@ -219,16 +225,28 @@ internal sealed class WorkspaceWindow : Window
     {
         var name = new TextBox { Text = (string?)metadata["name"] ?? entry.Name };
         var size = Choices(CreatureSizes, (string?)metadata["size"]);
-        var type = Choices(CreatureTypes, (string?)metadata["type"]);
+        var type = new CreatureTypePicker((string?)metadata["type"]);
         var height = new TextBox { Text = (string?)metadata["height"], PlaceholderText = "Feet-inches, e.g. 5-2" };
         var save = new Button { Content = "Save creature", IsEnabled = false, VerticalAlignment = VerticalAlignment.Bottom };
+        var savedYOffset = CreatureDocument.ReadYOffset(metadata);
+        var savedYOffsetText = FormatYOffset(savedYOffset);
+        var useSavedYOffsetPrecision = true;
+        var yOffset = new TextBox
+        {
+            Text = savedYOffsetText,
+            PlaceholderText = "0.0"
+        };
         var original = ReadFields();
         var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
         var wheelDelta = 0d;
+        IPointer? dragPointer = null;
+        double dragStartY = 0, dragStartOffset = 0, dragFeetPerDip = 0;
         save.Click += (_, _) => Run(() =>
         {
             var draft = ReadFields();
-            var updated = creature.Save(draft.Name, draft.Size, draft.Type, draft.Height);
+            if (draft.YOffset is not { } offset)
+                return;
+            var updated = creature.Save(draft.Name, draft.Size, draft.Type, draft.Height, offset);
             creatures[creatures.IndexOf(entry)] = updated;
             creatures.Sort((left, right) => StringComparer.OrdinalIgnoreCase.Compare(left.Name, right.Name));
             if (!updated.Name.Contains(search.Text?.Trim() ?? "", StringComparison.OrdinalIgnoreCase))
@@ -240,7 +258,7 @@ internal sealed class WorkspaceWindow : Window
         var fields = new Grid
         {
             ColumnDefinitions = new ColumnDefinitions("*,*"),
-            RowDefinitions = new RowDefinitions("Auto,Auto,Auto"),
+            RowDefinitions = new RowDefinitions("Auto,Auto,Auto,Auto"),
             ColumnSpacing = 10,
             RowSpacing = 6
         };
@@ -250,7 +268,8 @@ internal sealed class WorkspaceWindow : Window
         Add(Field("Size", size), 1, 0);
         Add(Field("Type", type), 1, 1);
         Add(Field("Height", height), 2, 0);
-        Add(save, 2, 1);
+        Add(Field("Y offset (ft)", yOffset), 2, 1);
+        Add(save, 3, 1);
         fields.Unloaded += (_, _) => timer.Stop();
         timer.Tick += (_, _) =>
         {
@@ -259,12 +278,15 @@ internal sealed class WorkspaceWindow : Window
                 return;
 
             var draft = ReadFields();
-            var json = creature.CreateDraft(draft.Name, draft.Size, draft.Type, draft.Height);
+            if (draft.YOffset is not { } offset)
+                return;
+            var json = creature.CreateDraft(draft.Name, draft.Size, draft.Type, draft.Height, offset);
             try
             {
-                var card = ReadCreatureCard(entry, json);
+                var card = ReadCreatureCard(entry, json, out var cardScale);
                 var previous = preview.Source as Bitmap;
                 preview.Source = card;
+                feetPerCardHeight = cardScale;
                 previous?.Dispose();
             }
             catch (Exception error) when (IsFileError(error))
@@ -274,11 +296,97 @@ internal sealed class WorkspaceWindow : Window
         };
         name.TextChanged += (_, _) => UpdateDraft();
         size.SelectionChanged += (_, _) => UpdateDraft();
-        type.SelectionChanged += (_, _) => UpdateDraft();
+        type.ValueChanged += (_, _) => UpdateDraft();
         height.TextChanged += (_, _) => UpdateDraft();
-        height.AddHandler(InputElement.PointerWheelChangedEvent, (_, args) =>
+        yOffset.TextChanged += (_, _) =>
         {
-            if (args.Delta.Y == 0)
+            useSavedYOffsetPrecision &= yOffset.Text?.Trim() == savedYOffsetText;
+            UpdateDraft(keepPreviewScheduled: dragPointer is not null);
+        };
+        yOffset.LostFocus += (_, _) =>
+        {
+            useSavedYOffsetPrecision &= yOffset.Text?.Trim() == savedYOffsetText;
+            if (ReadYOffsetField() is { } offset)
+                yOffset.Text = FormatYOffset(offset);
+        };
+        preview.AddHandler(InputElement.PointerWheelChangedEvent, ResizeCreatureOnWheel, RoutingStrategies.Tunnel);
+        preview.PointerPressed += StartDrag;
+        preview.PointerMoved += MoveDrag;
+        preview.PointerReleased += EndDrag;
+        preview.PointerCaptureLost += LoseDrag;
+        detachCreatureCardInput = () =>
+        {
+            preview.RemoveHandler(InputElement.PointerWheelChangedEvent, ResizeCreatureOnWheel);
+            preview.PointerPressed -= StartDrag;
+            preview.PointerMoved -= MoveDrag;
+            preview.PointerReleased -= EndDrag;
+            preview.PointerCaptureLost -= LoseDrag;
+            dragPointer?.Capture(null);
+            dragPointer = null;
+        };
+        return fields;
+
+        void StartDrag(object? sender, PointerPressedEventArgs args)
+        {
+            if (dragPointer is not null || feetPerCardHeight <= 0 || preview.Bounds.Height <= 0 ||
+                !args.GetCurrentPoint(preview).Properties.IsLeftButtonPressed ||
+                ReadYOffsetField() is not { } offset)
+                return;
+            dragPointer = args.Pointer;
+            dragStartY = args.GetPosition(preview).Y;
+            dragStartOffset = offset;
+            dragFeetPerDip = feetPerCardHeight / preview.Bounds.Height;
+            dragPointer.Capture(preview);
+            args.Handled = true;
+        }
+
+        void MoveDrag(object? sender, PointerEventArgs args)
+        {
+            if (args.Pointer != dragPointer)
+                return;
+            var distanceFeet = (dragStartY - args.GetPosition(preview).Y) * dragFeetPerDip;
+            var offset = dragStartOffset + Math.Round(distanceFeet, 1);
+            if (double.IsFinite(offset) && ReadYOffsetField() != offset)
+                yOffset.Text = FormatYOffset(offset);
+            args.Handled = true;
+        }
+
+        void EndDrag(object? sender, PointerReleasedEventArgs args)
+        {
+            if (args.Pointer != dragPointer)
+                return;
+            MoveDrag(sender, args);
+            dragPointer = null;
+            args.Pointer.Capture(null);
+        }
+
+        void LoseDrag(object? sender, PointerCaptureLostEventArgs args)
+        {
+            if (args.Pointer == dragPointer)
+                dragPointer = null;
+        }
+
+        double? ReadYOffsetField()
+        {
+            var text = yOffset.Text?.Trim();
+            // Keep the stored precision when the displayed value is untouched.
+            if (useSavedYOffsetPrecision && text == savedYOffsetText)
+                return savedYOffset;
+            if (string.IsNullOrEmpty(text))
+                return 0;
+            return double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var feet) &&
+                double.IsFinite(feet) ? Math.Round(feet, 1) : null;
+        }
+
+        static string FormatYOffset(double feet)
+        {
+            var roundedFeet = Math.Round(feet, 1);
+            return roundedFeet == 0 ? "0.0" : roundedFeet.ToString("F1", CultureInfo.InvariantCulture);
+        }
+
+        void ResizeCreatureOnWheel(object? sender, PointerWheelEventArgs args)
+        {
+            if (feetPerCardHeight <= 0 || args.Delta.Y == 0)
                 return;
             args.Handled = true;
             wheelDelta += args.Delta.Y;
@@ -306,22 +414,24 @@ internal sealed class WorkspaceWindow : Window
                 inches = Math.Clamp(inches + steps, 1, int.MaxValue * 12L + 11);
                 height.Text = FormattableString.Invariant($"{inches / 12}-{inches % 12}");
             });
-        }, RoutingStrategies.Tunnel);
-        return fields;
+        }
 
-        (string Name, string Size, string Type, string Height) ReadFields() =>
+        (string Name, string Size, string Type, string Height, double? YOffset) ReadFields() =>
             (name.Text?.Trim() ?? "", Value(size, CreatureSizes),
-                Value(type, CreatureTypes), height.Text?.Trim() ?? "");
+                type.Value, height.Text?.Trim() ?? "", ReadYOffsetField());
 
-        void UpdateDraft()
+        void UpdateDraft(bool keepPreviewScheduled = false)
         {
             var draft = ReadFields();
             var changed = draft != original;
             var error = CreatureDocument.Validate(draft.Name, draft.Size, draft.Type, draft.Height);
+            if (draft.YOffset is null)
+                error ??= "Enter a number in feet for Y offset, such as -0.5 or 1.25.";
             save.IsEnabled = changed && error is null;
             status.Text = changed ? error ?? "" : "";
-            timer.Stop();
-            if (error is null)
+            if (error is not null || !keepPreviewScheduled)
+                timer.Stop();
+            if (error is null && !timer.IsEnabled)
                 timer.Start();
         }
 
@@ -332,8 +442,18 @@ internal sealed class WorkspaceWindow : Window
             fields.Children.Add(field);
         }
 
-        static StackPanel Field(string text, Control input) =>
-            new() { Spacing = 4, Children = { Label(text, 13), input } };
+        static Grid Field(string text, Control input)
+        {
+            var label = Label(text, 13);
+            label.VerticalAlignment = VerticalAlignment.Center;
+            Grid.SetColumn(input, 1);
+            return new Grid
+            {
+                ColumnDefinitions = new ColumnDefinitions("80,*"),
+                ColumnSpacing = 6,
+                Children = { label, input }
+            };
+        }
 
         static ComboBox Choices(string[] options, string? current)
         {
@@ -343,7 +463,14 @@ internal sealed class WorkspaceWindow : Window
                 selected = current;
                 options = [.. options, current];
             }
-            return new ComboBox { ItemsSource = options, SelectedItem = selected, HorizontalAlignment = HorizontalAlignment.Stretch };
+            return new ComboBox
+            {
+                ItemsSource = options,
+                SelectedItem = selected,
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                SelectionBoxItemTemplate = new FuncDataTemplate<string>((value, _) =>
+                    new TextBlock { Text = PortraitFileName.AbbreviateSize(value) })
+            };
         }
 
         static string Value(ComboBox choice, string[] standardOptions) =>
@@ -452,7 +579,7 @@ internal sealed class WorkspaceWindow : Window
                 });
                 if (files.FirstOrDefault()?.TryGetLocalPath() is not { } file)
                     return;
-                using var selected = ReadBitmap(file, thumbnail: true);
+                using var selected = ReadBitmap(file, decodeWidth: 116);
                 if (selected is null)
                 {
                     details.Text = "Choose a readable map image.";
@@ -521,12 +648,12 @@ internal sealed class WorkspaceWindow : Window
     private static bool IsFileError(Exception error) => error is IOException or InvalidDataException or UnauthorizedAccessException
         or JsonException or ArgumentException or InvalidOperationException or NotSupportedException or FormatException;
 
-    private static Bitmap? ReadBitmap(string path, bool thumbnail = false)
+    private static Bitmap? ReadBitmap(string path, int decodeWidth = 960)
     {
         try
         {
             using var stream = File.OpenRead(path);
-            return Bitmap.DecodeToWidth(stream, thumbnail ? 116 : 960);
+            return Bitmap.DecodeToWidth(stream, decodeWidth);
         }
         catch (Exception error) when (IsFileError(error)) { return null; }
     }

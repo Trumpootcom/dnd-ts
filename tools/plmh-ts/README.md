@@ -121,6 +121,12 @@ and 48 feet for Tiny through Gargantuan, respectively. Unlisted custom sizes
 default to 6 feet. Width follows the cropped cutout's aspect ratio. The `scale`
 reference heights in inches apply to the portrait frames.
 
+For single-image and batch runs, append `@y=<feet>` to the filename's size
+field, after any height override. For example,
+`e1_a1_Goblin_small(3-0)@y=-0.5_humanoid.png` lowers the portrait by half a foot
+on both its card and its composite overview. Positive values lift the portrait.
+The offset defaults to 0 feet.
+
 The lineup uses one foot between creatures, one foot of padding on the right,
 and 1.5 feet at the top. The left padding starts at 1.5 feet, or 2 feet when
 the tallest creature exceeds 10 feet, and grows to fit the height labels.
@@ -135,9 +141,8 @@ The whole composition is drawn directly onto the PDF, centered and scaled
 uniformly to fit within `marginInches`.
 
 A height grid sits between the background and the cutouts. Its left axis starts
-at the inner margin, and the cutouts share a baseline 0.33 scaled feet below
-the grid's bottom axis. Horizontal
-lines mark each whole foot up to the tallest creature. The axes and grid use
+at the inner margin, and cutouts with a zero offset sit on the grid's bottom
+axis. Horizontal lines mark each whole foot up to the tallest creature. The axes and grid use
 60% opacity, with 1.5-point strokes for regular lines, 3-point strokes at
 every five feet, and 4.5-point strokes at every ten feet.
 The vertical axis is labeled every foot when the tallest creature is under

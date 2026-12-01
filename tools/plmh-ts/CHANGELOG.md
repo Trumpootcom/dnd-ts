@@ -1,5 +1,13 @@
 # plmh-ts change log - Portrait Layout Manager (Headless) Tool Suite
 
+## 1.5.1
+
+- Align overview portraits to the grid baseline and position them using their configured offsets.
+
+## 1.5.0
+
+- Support signed vertical portrait offsets in feet on cards and composite overviews, including filename-based single-image and batch runs.
+
 ## 1.4.2
 
 - Render composite portrait titles in small caps.

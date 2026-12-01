@@ -1,5 +1,13 @@
 # dnd-ts adventure changelog
 
+## 0.2.1
+
+- Align portraits with a zero vertical offset to the overview grid baseline.
+
+## 0.2.0
+
+- Apply the creature's `y_offset` to portrait cards and overviews, with an optional override on each encounter portrait.
+
 ## Unreleased
 
 - Build encounter maps and portrait PDFs from an adventure JSON file by title

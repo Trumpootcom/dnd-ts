@@ -6,7 +6,11 @@ public static partial class PortraitPdfExporter
 {
     /// <summary>Renders a single library creature card as a PNG without an encounter token.</summary>
     public static void RenderLibraryCardPreview(PortraitTemplate template, string templatePath,
-        PortraitFileName portrait, Stream destination)
+        PortraitFileName portrait, Stream destination) =>
+        RenderLibraryCardPreview(template, templatePath, portrait, destination, out _);
+
+    public static void RenderLibraryCardPreview(PortraitTemplate template, string templatePath,
+        PortraitFileName portrait, Stream destination, out double feetPerCardHeight)
     {
         var directory = Path.GetDirectoryName(Path.GetFullPath(templatePath))!;
         using var background = ReadImage(Path.GetFullPath(template.Background.Image, directory),
@@ -25,19 +29,21 @@ public static partial class PortraitPdfExporter
         var grid = SKRect.Create((float)(region.L + region.W * 0.10), (float)(region.T + region.H * 0.04),
             (float)(region.W * 0.80), (float)(region.H * 0.94));
         var pixelsPerFoot = grid.Height / referenceFeet;
+        feetPerCardHeight = template.Size.Height / pixelsPerFoot;
         DrawHeightGrid(canvas, grid, referenceFeet, pixelsPerFoot);
 
         var imageHeight = (float)(heightFeet * pixelsPerFoot);
         var imageWidth = imageHeight * creature.Width / creature.Height;
         canvas.Save();
         canvas.ClipRect(SKRect.Create((float)region.L, grid.Top, (float)region.W, grid.Height));
-        canvas.DrawBitmap(creature, SKRect.Create(grid.MidX - imageWidth / 2, grid.Bottom - imageHeight,
+        var imageBottom = grid.Bottom - (float)(portrait.YOffsetFeet * pixelsPerFoot);
+        canvas.DrawBitmap(creature, SKRect.Create(grid.MidX - imageWidth / 2, imageBottom - imageHeight,
             imageWidth, imageHeight));
         canvas.Restore();
         canvas.DrawBitmap(frame, 0, 0);
 
         DrawLabel(portrait.Name, template.Regions.Name, bold: true);
-        DrawLabel($"{portrait.Size} {portrait.Type}", template.Regions.SizeType, bold: false);
+        DrawLabel($"{PortraitFileName.AbbreviateSize(portrait.Size)} {portrait.Type}", template.Regions.SizeType, bold: false);
         using var png = bitmap.Encode(SKEncodedImageFormat.Png, 100)
             ?? throw new InvalidDataException("Unable to encode the creature card preview.");
         png.SaveTo(destination);

@@ -26,8 +26,8 @@ When a build produces exactly one PDF, it opens in the system's default viewer.
 An adventure portrait entry can use `qty` to create numbered tokens from one
 creature reference. The lineup shows each group once with its token prefix,
 and every numbered token gets a portrait card.
-Creature files can supply a default height, and encounter portrait entries
-can override it.
+Creature files can supply a default height and a vertical offset (`y_offset`
+in feet) for cards and overviews. Encounter portrait entries can override both.
 Use `location` in an encounter map entry to reference a JSON file in
 `library/locations/` that stores the image path and width in feet.
 Use `--export` to share an adventure and its assets as a `.dndts` bundle.
@@ -114,7 +114,7 @@ Run these examples from the repository root.
   - **Name** Desktop Adventure Manager Tool Suite
   - **Windows command** Double-click `bin\run_dam.bat` or run it from a terminal.
   - **macOS command** `dotnet run --project tools/dam-ts/src/Dam.Desktop`
-  - **Description** Browse library maps and creatures, edit creature metadata, and assign maps to
+  - **Description** Browse library maps and creatures, edit creature metadata and portrait placement, and assign maps to
     encounters in existing adventures. A one-off image can be referenced
     directly. Use the batch tools for image processing and templates.
     DAM requires the .NET 10 SDK on both platforms. DAM has no `--templates` switch.
@@ -170,7 +170,7 @@ Run these examples from the repository root.
   - **Windows command** `bin\process_portraits.bat [command or image]`
   - **macOS command** `sh bin/process_portraits.sh [command or image]`
   - **Description**
-    - Pass a portrait image to create a printable PDF beside it. Filenames use the format `encounter_token_name_size_type` with an optional height in the size field, such as `medium(5-2)`. Omitted heights default by creature size for lineups and portrait cards.
+    - Pass a portrait image to create a printable PDF beside it. Filenames use the format `encounter_token_name_size_type` with an optional height and vertical offset in the size field, such as `medium(5-2)@y=-0.5`. Omitted heights default by creature size, and offsets default to 0 feet on cards and overviews.
     - Run with no arguments or with `batch` to group images from `in_portraits/` and write one PDF per encounter to `out/`. PDFs include a lineup and portrait cards. Source images stay in place.
     - Bundled templates are in `tools/plmh-ts/src/Plmh.Cli/Templates/`. The default is `T000.jsonc`. Use `--template` with a template name or file path, or `--templates` to list bundled templates.
     - Use `--dpi` to change the default image resolution of 100 DPI.
