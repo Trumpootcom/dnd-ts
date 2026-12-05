@@ -98,6 +98,9 @@ margin; partial rows stay left-aligned and the first row starts at the top
 margin. Cards preserve the frame canvas aspect ratio within each slot. It draws the
 background, fits the portrait inside its region, draws the frame over the
 portrait, then draws token ID, name, and size/type in their configured regions.
+The card shows the size as a bracketed initial, such as `[S]` for Small.
+For a creature type path, the card shows the first and last parts, such as
+`Humanoid / Calishite` for `humanoid / human / calishite`.
 Text height follows each region's height and long text is horizontally
 compressed to fit.
 

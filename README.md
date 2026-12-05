@@ -25,7 +25,9 @@ write PDFs to `out/<YYMMDD> - <title>/` and leave the library files in place.
 When a build produces exactly one PDF, it opens in the system's default viewer.
 An adventure portrait entry can use `qty` to create numbered tokens from one
 creature reference. The lineup shows each group once with its token prefix,
-and every numbered token gets a portrait card.
+and every numbered token gets a portrait card. Cards show creature size as a
+bracketed initial, such as `[S]` for Small, and show the first and last parts
+of a creature type path.
 Creature files can supply a default height and a vertical offset (`y_offset`
 in feet) for cards and overviews. Encounter portrait entries can override both.
 Use `location` in an encounter map entry to reference a JSON file in

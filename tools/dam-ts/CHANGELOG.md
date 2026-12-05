@@ -1,5 +1,9 @@
 # dam-ts changelog - Desktop Adventure Manager Tool Suite
 
+## 0.3.15
+
+- Use the shared card subtitle formatter in the creature card preview.
+
 ## 0.3.7
 
 - Browse creature types in a tree with Humanoid subtypes and variants.

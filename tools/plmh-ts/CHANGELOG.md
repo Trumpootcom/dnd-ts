@@ -1,5 +1,13 @@
 # plmh-ts change log - Portrait Layout Manager (Headless) Tool Suite
 
+## 1.5.3
+
+- Show only the first and last parts of a creature type path on portrait cards.
+
+## 1.5.2
+
+- Print the creature size as a bracketed initial on portrait cards, such as `[S]` for Small.
+
 ## 1.5.1
 
 - Align overview portraits to the grid baseline and position them using their configured offsets.

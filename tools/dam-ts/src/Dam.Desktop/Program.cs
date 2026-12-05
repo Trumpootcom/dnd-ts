@@ -21,6 +21,7 @@ internal static class Program
         {
             Console.WriteLine("Usage: Dam.Desktop [--help | --version]");
             Console.WriteLine(@"Windows launcher: bin\run_dam.bat [--help | --version]");
+            Console.WriteLine("Card previews show the first and last parts of a creature type path.");
             return args is ["--help"] ? 0 : 1;
         }
 

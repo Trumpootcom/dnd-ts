@@ -43,7 +43,7 @@ public static partial class PortraitPdfExporter
         canvas.DrawBitmap(frame, 0, 0);
 
         DrawLabel(portrait.Name, template.Regions.Name, bold: true);
-        DrawLabel($"{PortraitFileName.AbbreviateSize(portrait.Size)} {portrait.Type}", template.Regions.SizeType, bold: false);
+        DrawLabel(portrait.CardSubtitle, template.Regions.SizeType, bold: false);
         using var png = bitmap.Encode(SKEncodedImageFormat.Png, 100)
             ?? throw new InvalidDataException("Unable to encode the creature card preview.");
         png.SaveTo(destination);

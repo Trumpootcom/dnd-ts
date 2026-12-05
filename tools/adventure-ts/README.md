@@ -65,6 +65,8 @@ image paths that need to be filled in before building.
   several tokens. With `"tokenId": "B", "qty": 2`, the tokens are `B1` and
   `B2`. Numbering starts at 1 even when `qty` is 1. Omitting `qty` uses the
   supplied token ID as-is. Expanded IDs must be unique within the encounter.
+  Portrait cards show creature size as a bracketed initial, such as `[S]` for Small.
+  Cards show the first and last parts of a creature type path.
   The composite lineup shows each group once with the original `tokenId`
   as its label. Every numbered token gets a portrait card.
 - Location references, inline image paths, and creature paths are relative to the adventure file. A creature

@@ -112,7 +112,7 @@ public static partial class PortraitPdfExporter
                     graphics.DrawImage(cardFrame, cardX, cardY, cardWidth, cardHeight);
                     DrawText(portrait.TokenId, template.Regions.TokenId, bold: true);
                     DrawSmallCaps(portrait.Name, template.Regions.Name, bold: true);
-                    DrawSmallCaps($"{portrait.Size} {portrait.Type}", template.Regions.SizeType, bold: false);
+                    DrawSmallCaps(portrait.CardSubtitle, template.Regions.SizeType, bold: false);
 
                     void DrawText(string value, TemplateRegion region, bool bold)
                     {

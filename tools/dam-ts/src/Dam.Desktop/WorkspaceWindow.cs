@@ -205,7 +205,7 @@ internal sealed class WorkspaceWindow : Window
     private static Bitmap ReadCreatureCard(LibraryEntry entry, JsonObject json, out double feetPerCardHeight)
     {
         var portrait = PortraitFileName.FromMetadata(entry.ImagePath, "", "", (string?)json["name"] ?? entry.Name,
-            (string?)json["size"] ?? "", CreatureTypePicker.DisplayName((string?)json["type"] ?? ""),
+            (string?)json["size"] ?? "", (string?)json["type"] ?? "",
             (string?)json["height"],
             CreatureDocument.ReadYOffset(json));
         using var image = new MemoryStream();

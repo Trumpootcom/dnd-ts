@@ -20,6 +20,15 @@ public sealed record PortraitFileName(
     public static string AbbreviateSize(string size) =>
         size.Length == 0 ? "" : $"[{char.ToUpperInvariant(size[0])}]";
 
+    private static string DisplayType(string type)
+    {
+        var first = type.IndexOf('/');
+        var last = type.LastIndexOf('/');
+        return first == last ? type : $"{type[..first].TrimEnd()} / {type[(last + 1)..].Trim()}";
+    }
+
+    internal string CardSubtitle => $"{AbbreviateSize(Size)} {DisplayType(Type)}";
+
     /// <summary>Parses a portrait path using underscore-delimited metadata fields.</summary>
     public static PortraitFileName Parse(string path)
     {

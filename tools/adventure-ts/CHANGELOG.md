@@ -1,5 +1,13 @@
 # dnd-ts adventure changelog
 
+## 0.2.3
+
+- Shorten creature type paths to their first and last parts on portrait cards.
+
+## 0.2.2
+
+- Print creature sizes as bracketed initials on adventure portrait cards.
+
 ## 0.2.1
 
 - Align portraits with a zero vertical offset to the overview grid baseline.
