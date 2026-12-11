@@ -1,0 +1,8 @@
+{
+  "name": "Grick (Ashback)",
+  "size": "medium",
+  "type": "monstrosity",
+  "portrait": "../../../portraits/GrickAshback.png",
+  "height": "6-7",
+  "y_offset": -0.3
+}

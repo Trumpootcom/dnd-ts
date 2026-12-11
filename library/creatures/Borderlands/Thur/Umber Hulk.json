@@ -1,0 +1,8 @@
+{
+  "name": "Umber Hulk",
+  "size": "large",
+  "type": "monstrosity",
+  "portrait": "../../../portraits/UmberHulk.png",
+  "height": "8-6",
+  "y_offset": -0.3
+}

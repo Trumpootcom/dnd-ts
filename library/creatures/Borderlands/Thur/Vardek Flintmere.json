@@ -1,0 +1,8 @@
+{
+  "name": "Vardek Flintmere",
+  "size": "medium",
+  "type": "humanoid / dwarf / shield dwarf",
+  "portrait": "../../../portraits/VardekFlintmere.png",
+  "height": "5-6",
+  "y_offset": -0.1
+}

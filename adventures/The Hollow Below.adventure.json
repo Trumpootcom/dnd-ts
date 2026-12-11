@@ -1,0 +1,94 @@
+{
+  "title": "The Hollow Below",
+  "encounters": [
+    {
+      "id": "ENC1",
+      "name": "The Street Below",
+      "maps": [
+        {
+          "location": "../library/locations/The Hollow Below/The Street Below.json"
+        }
+      ],
+      "portraits": [
+        {
+          "tokenId": "A1",
+          "creature": "../library/creatures/Borderlands/Thur/Vardek Flintmere.json"
+        },
+        {
+          "tokenId": "A3",
+          "creature": "../library/creatures/Borderlands/Thur/Nerla Tinkervale.json"
+        },
+        {
+          "tokenId": "B1",
+          "creature": "../library/creatures/Borderlands/Thur/Grick (Ashback).json"
+        },
+        {
+          "tokenId": "B2",
+          "creature": "../library/creatures/Borderlands/Thur/Grick (Rusthide).json"
+        },
+        {
+          "tokenId": "F1",
+          "creature": "../library/creatures/Borderlands/Thur/Umber Hulk.json"
+        }
+      ]
+    },
+    {
+      "id": "ENC2",
+      "name": "The Last Hearth",
+      "maps": [
+        {
+          "location": "../library/locations/The Hollow Below/The Last Hearth.json"
+        }
+      ],
+      "portraits": [
+        {
+          "tokenId": "A1",
+          "creature": "../library/creatures/Borderlands/Thur/Braldrik.json"
+        },
+        {
+          "tokenId": "A2",
+          "creature": "../library/creatures/Borderlands/Thur/Korvund.json"
+        },
+        {
+          "tokenId": "A3",
+          "creature": "../library/creatures/Borderlands/Thur/Marneth.json"
+        },
+        {
+          "tokenId": "B1",
+          "creature": "../library/creatures/Borderlands/Thur/Nissel.json"
+        }
+      ]
+    },
+    {
+      "id": "ENC3",
+      "name": "The Ironvein Occupation",
+      "maps": [
+        {
+          "location": "../library/locations/The Hollow Below/The Ironvein Occupation.json"
+        }
+      ],
+      "portraits": [
+        {
+          "tokenId": "A1",
+          "creature": "../library/creatures/Borderlands/Thur/Kharzhek Cindervein.json"
+        },
+        {
+          "tokenId": "A2",
+          "creature": "../library/creatures/Borderlands/Thur/Vuldra Grimclasp.json"
+        },
+        {
+          "tokenId": "A3",
+          "creature": "../library/creatures/Borderlands/Thur/Tholgrim Slagward.json"
+        },
+        {
+          "tokenId": "A4",
+          "creature": "../library/creatures/Borderlands/Thur/Zerga Hollowbrand.json"
+        },
+        {
+          "tokenId": "B1",
+          "creature": "../library/creatures/Borderlands/Thur/Duergar Hammerer.json"
+        }
+      ]
+    }
+  ]
+}

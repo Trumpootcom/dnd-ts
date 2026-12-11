@@ -1,0 +1,7 @@
+{
+  "name": "Duergar Hammerer",
+  "size": "medium",
+  "type": "construct",
+  "portrait": "../../../portraits/DuergarHammerer.png",
+  "height": "5-5"
+}

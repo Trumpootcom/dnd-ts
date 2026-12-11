@@ -1,0 +1,10 @@
+{
+  "name": "Zerga Hollowbrand",
+  "size": "medium",
+  "type": "humanoid / dwarf / duergar",
+  "portrait": "../../../portraits/ZergaHollowbrand.png",
+  "height": "4-3",
+  "sex": "female",
+  "age": 93,
+  "weight_lbs": 119
+}

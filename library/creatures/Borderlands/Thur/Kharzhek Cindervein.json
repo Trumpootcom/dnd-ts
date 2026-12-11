@@ -1,0 +1,10 @@
+{
+  "name": "Kharzhek Cindervein",
+  "size": "medium",
+  "type": "humanoid / dwarf / duergar",
+  "portrait": "../../../portraits/KharzhekCindervein.png",
+  "height": "4-8",
+  "sex": "male",
+  "age": 171,
+  "weight_lbs": 188
+}

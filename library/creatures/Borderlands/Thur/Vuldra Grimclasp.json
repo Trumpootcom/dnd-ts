@@ -1,0 +1,10 @@
+{
+  "name": "Vuldra Grimclasp",
+  "size": "medium",
+  "type": "humanoid / dwarf / duergar",
+  "portrait": "../../../portraits/VuldraGrimclasp.png",
+  "height": "4-5",
+  "sex": "female",
+  "age": 112,
+  "weight_lbs": 153
+}

@@ -1,0 +1,8 @@
+{
+  "name": "Nerla Tinkervale",
+  "size": "small",
+  "type": "humanoid / gnome / rock gnome",
+  "portrait": "../../../portraits/NerlaTinkervale.png",
+  "height": "3-4",
+  "y_offset": -0.1
+}

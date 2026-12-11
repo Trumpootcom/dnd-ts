@@ -1,0 +1,10 @@
+{
+  "name": "Tholgrim Slagward",
+  "size": "medium",
+  "type": "humanoid / dwarf / duergar",
+  "portrait": "../../../portraits/TholgrimSlagward.png",
+  "height": "4-6",
+  "sex": "male",
+  "age": 196,
+  "weight_lbs": 176
+}
